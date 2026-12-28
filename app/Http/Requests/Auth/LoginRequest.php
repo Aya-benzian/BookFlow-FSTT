@@ -49,6 +49,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (! Auth::user()->active) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => 'Ce compte est désactivé. Contactez la bibliothèque.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

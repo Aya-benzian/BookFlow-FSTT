@@ -9,6 +9,8 @@ use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Hash; // Needed for password, but we are not changing password here.
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon; // Import Carbon for date comparisons
 
 class AdminController extends Controller
@@ -63,12 +65,35 @@ class AdminController extends Controller
             'role' => 'required|in:user,admin',
         ]);
 
-        $user->update([
-            'nom' => $request->nom,
-            'prenom' => $request->prenom,
-            'email' => $request->email,
-            'role' => $request->role,
-        ]);
+        $updated = DB::transaction(function () use ($request, $user) {
+            // Lock active administrators in a stable order so concurrent demotions
+            // cannot both observe themselves as the last active administrator.
+            $activeAdministrators = User::query()
+                ->where('role', 'admin')
+                ->where('active', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            if ($lockedUser->active && $lockedUser->role === 'admin'
+                && $request->role !== 'admin' && $activeAdministrators->count() <= 1) {
+                return false;
+            }
+
+            $lockedUser->update([
+                'nom' => $request->nom,
+                'prenom' => $request->prenom,
+                'email' => $request->email,
+                'role' => $request->role,
+            ]);
+
+            return true;
+        });
+
+        if (! $updated) {
+            return Redirect::route('admin.users.index')->with('error', 'Cannot demote the last active administrator.');
+        }
 
         return Redirect::route('admin.users.index')->with('success', 'User updated successfully.');
     }
@@ -76,15 +101,51 @@ class AdminController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroyUser(User $user)
+    public function destroyUser(Request $request, User $user)
     {
-        if ($user->emprunts()->exists() || $user->reservations()->exists()) {
-            return Redirect::route('admin.users.index')->with('error', 'Cannot delete user with active loans or reservations.');
+        return $this->deactivateUser($request, $user);
+    }
+
+    /**
+     * Safely deactivate the specified user without removing their history.
+     */
+    public function deactivateUser(Request $request, User $user)
+    {
+        if ((int) Auth::id() === (int) $user->id) {
+            return Redirect::route('admin.users.index')->with('error', 'You cannot deactivate your own account.');
         }
 
-        $user->delete();
+        $deactivated = DB::transaction(function () use ($user) {
+            // All active administrator records are locked consistently so only
+            // one concurrent request can make a last-administrator decision.
+            $activeAdministrators = User::query()
+                ->where('role', 'admin')
+                ->where('active', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        return Redirect::route('admin.users.index')->with('success', 'User deleted successfully.');
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            // Repeating the operation is safe and leaves the account unchanged.
+            if (! $lockedUser->active) {
+                return true;
+            }
+
+            if ($lockedUser->role === 'admin' && $activeAdministrators->count() <= 1) {
+                return false;
+            }
+
+            $lockedUser->forceFill(['active' => false])->save();
+
+            return true;
+        });
+
+        if (! $deactivated) {
+            return Redirect::route('admin.users.index')->with('error', 'Cannot deactivate the last active administrator.');
+        }
+
+        return Redirect::route('admin.users.index')->with('success', $user->active ? 'User deactivated successfully.' : 'User is already deactivated.');
     }
 
     /**

@@ -14,10 +14,16 @@
             'titre',
           'auteur',
             'genre',
+            'categorie_id',
           'description',
              'statut',
        ];
    
+         public function categorie()
+        {
+            return $this->belongsTo(Categorie::class);
+        }
+
          public function exemplaires()
         {
             return $this->hasMany(Exemplaire::class);

@@ -124,7 +124,7 @@ class AdminController extends Controller
      */
     public function livres()
     {
-        $livres = Livre::all();
+        $livres = Livre::actifs()->withCount('exemplaires')->get();
         return view('admin.livres.index', compact('livres'));
     }
 
@@ -152,7 +152,7 @@ class AdminController extends Controller
     public function createEmprunt()
     {
         $users = User::all();
-        $livres = Livre::where('statut', 'disponible')->get(); // Only show available books
+        $livres = Livre::actifs()->where('statut', 'disponible')->get(); // Only show available books
         return view('admin.emprunts.create', compact('users', 'livres'));
     }
 
@@ -166,7 +166,7 @@ class AdminController extends Controller
             'livre_id' => 'required|exists:livres,id',
         ]);
 
-        $livre = Livre::findOrFail($request->livre_id);
+        $livre = Livre::actifs()->findOrFail($request->livre_id);
 
         if ($livre->statut !== 'disponible') {
             return Redirect::back()->with('error', 'The selected book is not available for borrowing.');
@@ -191,9 +191,7 @@ class AdminController extends Controller
     {
         $users = User::all();
         // Books that are not currently borrowed
-        $livres = Livre::where('statut', 'disponible')
-                        ->orWhere('statut', 'reservé') // Can reserve a reserved book, but it will only mark it as 'reserved' once
-                        ->get();
+        $livres = Livre::actifs()->whereIn('statut', ['disponible', 'reservé'])->get();
         return view('admin.reservations.create', compact('users', 'livres'));
     }
 
@@ -207,7 +205,7 @@ class AdminController extends Controller
             'livre_id' => 'required|exists:livres,id',
         ]);
 
-        $livre = Livre::findOrFail($request->livre_id);
+        $livre = Livre::actifs()->findOrFail($request->livre_id);
 
         // Prevent reserving if already borrowed
         if ($livre->statut === 'emprunté') {

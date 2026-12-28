@@ -51,6 +51,12 @@
                             <x-input-error :messages="$errors->get('statut')" class="mt-2" />
                         </div>
 
+                        <div class="mt-4">
+                            <x-input-label for="nombre_exemplaires" value="Nombre d'exemplaires" />
+                            <x-text-input id="nombre_exemplaires" class="block mt-1 w-full" type="number" min="1" max="50" name="nombre_exemplaires" :value="old('nombre_exemplaires', 1)" required />
+                            <x-input-error :messages="$errors->get('nombre_exemplaires')" class="mt-2" />
+                        </div>
+
                         <div class="flex items-center justify-end mt-4">
                             <x-primary-button class="ms-4">
                                 {{ __('Add Book') }}

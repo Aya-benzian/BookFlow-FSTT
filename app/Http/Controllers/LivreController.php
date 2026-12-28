@@ -10,11 +10,13 @@ class LivreController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Livre::query();
+        $query = Livre::actifs();
 
         if ($search = $request->input('search')) {
-            $query->where('titre', 'like', '%' . $search . '%')
+            $query->where(function ($q) use ($search) {
+                $q->where('titre', 'like', '%' . $search . '%')
                   ->orWhere('auteur', 'like', '%' . $search . '%');
+            });
         }
 
         $livres = $query->paginate(12);
@@ -35,24 +37,28 @@ class LivreController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'titre' => 'required|string|max:255',
             'auteur' => 'required|string|max:255',
             'genre' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'description' => 'required|string',
             'statut' => 'required|in:disponible,emprunté,reservé',
+            'nombre_exemplaires' => 'required|integer|min:1|max:50',
         ]);
 
-        Livre::create($request->all());
+        $livre = Livre::create($data);
+        $livre->ajouterExemplaires((int) $data['nombre_exemplaires']);
 
-        return Redirect::route('livres.index')->with('success', 'Livre created successfully.');
+        return Redirect::route('admin.livres.index')->with('success', 'Livre ajouté.');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Livre $livre)
+    public function show(Request $request, Livre $livre)
     {
+        abort_if($livre->estArchive() && ! $request->user()->isAdmin(), 404);
+
         return view('livres.show', compact('livre'));
     }
 
@@ -69,30 +75,32 @@ class LivreController extends Controller
      */
     public function update(Request $request, Livre $livre)
     {
-        $request->validate([
+        $data = $request->validate([
             'titre' => 'required|string|max:255',
             'auteur' => 'required|string|max:255',
             'genre' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'description' => 'required|string',
             'statut' => 'required|in:disponible,emprunté,reservé',
+            'nouveaux_exemplaires' => 'nullable|integer|min:0|max:50',
         ]);
 
-        $livre->update($request->all());
+        $livre->update($data);
+        $livre->ajouterExemplaires((int) ($data['nouveaux_exemplaires'] ?? 0));
 
-        return Redirect::route('livres.index')->with('success', 'Livre updated successfully.');
+        return Redirect::route('admin.livres.index')->with('success', 'Livre modifié.');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Archive the book: it is hidden but its history is kept.
      */
-    public function destroy(Livre $livre)
+    public function archive(Livre $livre)
     {
         if ($livre->emprunts()->exists() || $livre->reservations()->exists()) {
-            return Redirect::route('livres.index')->with('error', 'Cannot delete livre with active emprunts or reservations.');
+            return Redirect::route('admin.livres.index')->with('error', 'Impossible d’archiver un livre emprunté ou réservé.');
         }
 
-        $livre->delete();
+        $livre->forceFill(['archived_at' => now()])->save();
 
-        return Redirect::route('livres.index')->with('success', 'Livre deleted successfully.');
+        return Redirect::route('admin.livres.index')->with('success', 'Livre archivé.');
     }
 }

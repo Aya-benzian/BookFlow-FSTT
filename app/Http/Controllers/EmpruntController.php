@@ -28,7 +28,7 @@ class EmpruntController extends Controller
             'livre_id' => 'required|exists:livres,id',
         ]);
 
-        $livre = Livre::findOrFail($request->livre_id);
+        $livre = Livre::actifs()->findOrFail($request->livre_id);
         $user = Auth::user();
 
         // Check if the book is available or reserved by the current user

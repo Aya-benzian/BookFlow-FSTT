@@ -1,0 +1,35 @@
+@startuml BIB-10
+title BIB-10 — Recherche et statut des livres
+actor "Utilisateur" as U
+boundary "Catalogue livres.index" as V
+control "Route GET /livres" as R
+control "LivreController.index" as C
+entity "Livre / Categorie" as M
+database "Base de données" as DB
+U -> V : Saisir titre/auteur et catégorie
+V -> R : GET /livres?search=...&genre=...
+alt Non connecté
+  R --> U : Redirection login
+else Authentifié
+  R -> C : index(Request)
+  C -> C : Valider critères
+  alt Critères invalides
+    C --> U : Erreurs de validation
+  else Critères valides
+    C -> M : Catégories et genres actifs
+    M -> DB : SELECT nom, DISTINCT genre
+    DB --> M : Choix des catégories
+    M --> C : Catégories
+    C -> M : Filtrer, trier et paginer
+    M -> DB : SELECT livres (non archivés)
+    DB --> M : Livres, statuts
+    M --> C : Résultats
+    C --> V : Vue avec les données
+    alt Résultats présents
+      V --> U : Afficher livres et statuts
+    else Aucun résultat
+      V --> U : No books found
+    end
+  end
+end
+@enduml

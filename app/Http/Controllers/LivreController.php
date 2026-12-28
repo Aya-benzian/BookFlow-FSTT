@@ -10,18 +10,38 @@ class LivreController extends Controller
 {
     public function index(Request $request)
     {
+        // BIB-10: catalogue search is read-only; BIB-9 owns archival and inventory.
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'genre' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $search = trim($validated['search'] ?? '');
+        $genre = trim($validated['genre'] ?? '');
         $query = Livre::actifs();
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('titre', 'like', '%' . $search . '%')
-                  ->orWhere('auteur', 'like', '%' . $search . '%');
+        // Include registered categories (BIB-8) and legacy genres already assigned
+        // to active books. The current schema stores genre as text, not a foreign key.
+        $categories = \App\Models\Categorie::query()->pluck('nom')
+            ->concat((clone $query)->whereNotNull('genre')->where('genre', '<>', '')->distinct()->pluck('genre'))
+            ->filter(fn ($name) => trim((string) $name) !== '')
+            ->unique()->sort()->values();
+
+        if ($search !== '') {
+            $query->where(function ($books) use ($search) {
+                $books->where('titre', 'like', '%'.$search.'%')
+                    ->orWhere('auteur', 'like', '%'.$search.'%');
             });
         }
 
-        $livres = $query->paginate(12);
+        if ($genre !== '') {
+            $query->where('genre', $genre);
+        }
 
-        return view('livres.index', compact('livres'));
+        $livres = $query->orderBy('titre')->orderBy('id')
+            ->paginate(12)->withQueryString();
+
+        return view('livres.index', compact('livres', 'categories'));
     }
 
     /**

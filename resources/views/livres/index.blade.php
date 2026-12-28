@@ -19,15 +19,28 @@
                             </svg>
                         </div>
                     </div>
-                    <button type="submit" class="inline-flex items-center px-4 py-2 bg-primary-deep-navy border border-transparent rounded-md font-semibold text-xs text-primary-warm-cream uppercase tracking-widest hover:bg-primary-rich-burgundy focus:bg-primary-rich-burgundy active:bg-primary-deep-navy focus:outline-none focus:ring-2 focus:ring-primary-deep-navy focus:ring-offset-2 transition ease-in-out duration-150">
+                    <label for="book-genre" class="sr-only">Category</label>
+                        <select id="book-genre" name="genre" class="rounded-md border-secondary-light-gray bg-primary-warm-cream text-secondary-charcoal-gray max-w-full">
+                            <option value="">All categories</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category }}" @selected(request('genre') === $category)>{{ $category }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-primary-deep-navy border border-transparent rounded-md font-semibold text-xs text-primary-warm-cream uppercase tracking-widest hover:bg-primary-rich-burgundy focus:bg-primary-rich-burgundy active:bg-primary-deep-navy focus:outline-none focus:ring-2 focus:ring-primary-deep-navy focus:ring-offset-2 transition ease-in-out duration-150">
                         Search
                     </button>
-                    @if (request('search'))
+                    @if (request()->filled('search') || request()->filled('genre'))
                         <a href="{{ route('livres.index') }}" class="inline-flex items-center px-4 py-2 bg-secondary-light-gray border border-transparent rounded-md font-semibold text-xs text-secondary-charcoal-gray uppercase tracking-widest hover:bg-secondary-light-gray/70 focus:bg-secondary-light-gray active:bg-secondary-light-gray focus:outline-none focus:ring-2 focus:ring-secondary-light-gray focus:ring-offset-2 transition ease-in-out duration-150">
                             Clear
                         </a>
                     @endif
                 </form>
+                    @error('search')
+                        <p class="mt-2 text-sm text-red-700" role="alert">{{ $message }}</p>
+                    @enderror
+                    @error('genre')
+                        <p class="mt-2 text-sm text-red-700" role="alert">{{ $message }}</p>
+                    @enderror
             </div>
 
             @if(Auth::check() && Auth::user()->role === 'admin')
@@ -51,7 +64,7 @@
             @endif
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                @foreach ($livres as $livre)
+                @forelse ($livres as $livre)
                                         <div class="bg-primary-warm-cream border border-gray-200 rounded-xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 flex flex-col p-6">
                                             <div class="relative mb-4">
                                                 {{-- Placeholder for Book Cover Image --}}
@@ -147,7 +160,13 @@
                             @endif
                         </div>
                     </div>
-                @endforeach
+                @empty
+                        <div class="col-span-full rounded-xl border border-gray-200 p-8 text-center">
+                            <h3 class="font-semibold text-primary-deep-navy">No books found</h3>
+                            <p class="mt-2 text-sm">Try another title, author or category.</p>
+                            <a class="mt-2 inline-block underline" href="{{ route('livres.index') }}">Clear filters</a>
+                        </div>
+                    @endforelse
             </div>
 
             <div class="mt-8">

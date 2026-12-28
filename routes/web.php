@@ -7,6 +7,7 @@ use App\Http\Controllers\EmpruntController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController; // Import the new DashboardController
+use App\Http\Controllers\CategorieController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -32,6 +33,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Admin routes (will require custom 'admin' middleware later)
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/categories', [CategorieController::class, 'index'])->name('admin.categories.index');
+    Route::get('/categories/create', [CategorieController::class, 'create'])->name('admin.categories.create');
+    Route::post('/categories', [CategorieController::class, 'store'])->name('admin.categories.store');
+    Route::get('/categories/{categorie}/edit', [CategorieController::class, 'edit'])->name('admin.categories.edit');
+    Route::put('/categories/{categorie}', [CategorieController::class, 'update'])->name('admin.categories.update');
+
     Route::get('/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users.index');
     Route::get('/users/{user}/edit', [AdminController::class, 'editUser'])->name('admin.users.edit');

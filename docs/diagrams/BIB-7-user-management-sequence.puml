@@ -1,0 +1,87 @@
+@startuml
+title BookFlow — User management sequence (BIB-7)
+autonumber
+
+actor Administrator
+boundary Browser
+control "Laravel Router" as Router
+control "auth middleware" as AuthMiddleware
+control "admin middleware" as AdminMiddleware
+control "AdminController" as Controller
+control "Laravel Validator" as Validator
+database "Database" as DB
+entity "User model" as User
+entity "Emprunt / Reservation" as History
+
+Administrator -> Browser: Sign in
+Browser -> Router: POST /login
+Router -> AuthMiddleware: LoginRequest.authenticate()
+AuthMiddleware -> DB: Find user by email and verify password
+DB --> AuthMiddleware: User (active / inactive)
+alt Account active
+    AuthMiddleware --> Browser: Authenticated session
+else Account inactive or credentials invalid
+    AuthMiddleware --> Browser: Validation error; session rejected
+end
+
+group Each administrator user-management request
+    Administrator -> Browser: Submit create, update, assign role, or deactivate
+    Browser -> Router: POST /users, PUT /users/{user}, PATCH /users/{user}/deactivate
+    Router -> AuthMiddleware: Check authenticated session
+    AuthMiddleware --> Router: User
+    Router -> AdminMiddleware: Check role == admin
+    alt Not an administrator
+        AdminMiddleware --> Browser: 403 Forbidden
+    else Administrator authorized
+        AdminMiddleware -> Controller: Dispatch requested operation
+        alt Create user
+            Controller -> Validator: Validate name, email, password, role
+            alt Invalid input
+                Validator --> Browser: Validation errors; no insert
+            else Valid input
+                Controller -> User: Create user (password hashed; active defaults true)
+                User -> DB: INSERT users
+                DB --> Browser: Success redirect
+            end
+        else Update user or assign role
+            Controller -> Validator: Validate profile fields and role
+            alt Invalid input
+                Validator --> Browser: Validation errors; no update
+            else Valid input
+                Controller -> DB: Begin transaction; lock active admins by id
+                Controller -> DB: Lock target user and read current state
+                alt Demotion would remove the last active administrator
+                    DB --> Browser: Error redirect; rollback; no update
+                else Change is allowed
+                    Controller -> User: Update profile and role
+                    User -> DB: UPDATE users
+                    DB --> Browser: Success redirect; commit
+                end
+            end
+        else Deactivate user (PATCH or legacy DELETE)
+            Controller -> Controller: Reject if target is current administrator
+            alt Self-deactivation
+                Controller --> Browser: Error redirect; unchanged
+            else Not self
+                Controller -> DB: Begin transaction; lock active admins by id
+                Controller -> DB: Lock and reread target user
+                alt Already inactive
+                    DB --> Browser: Idempotent success; no change
+                else Target is the last active administrator
+                    DB --> Browser: Error redirect; rollback; active remains true
+                else Deactivation allowed
+                    Controller -> User: Set active = false
+                    User -> DB: UPDATE users; keep user row
+                    DB --> History: Existing loans and reservations unchanged
+                    DB --> Browser: Success redirect; commit
+                end
+            end
+        end
+    end
+end
+
+note over DB,History
+Deactivation updates only users.active. It does not delete the user,
+loans, reservations, or their history.
+end note
+@enduml

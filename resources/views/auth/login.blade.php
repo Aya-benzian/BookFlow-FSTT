@@ -1,60 +1,47 @@
 <x-guest-layout>
-    <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
-        <div class="text-center mb-6">
-            <h2 class="text-3xl font-extrabold text-gray-900">Welcome Back!</h2>
-            <p class="mt-2 text-sm text-gray-600">Sign in to your account</p>
+    <section class="auth-card login-card" aria-labelledby="login-heading">
+        <div class="auth-card-brand" aria-hidden="true">
+            <span></span><x-application-logo /><span></span>
         </div>
+        <header class="auth-card-heading">
+            <h1 id="login-heading">Welcome Back!</h1>
+            <p>Sign in to your account</p>
+        </header>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="mb-4" :status="session('status')" />
+        <x-auth-session-status class="auth-session-status" :status="session('status')" />
 
-        <form method="POST" action="{{ route('login') }}">
+        <form method="POST" action="{{ route('login') }}" class="auth-form">
             @csrf
-
-            <!-- Email Address -->
-            <div>
-                <x-input-label for="email" :value="__('Email')" />
-                <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-                <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            <div class="auth-field">
+                <label for="email">Email</label>
+                <div class="auth-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="Enter your email address" required autofocus autocomplete="username">
+                </div>
+                <x-input-error :messages="$errors->get('email')" />
             </div>
 
-            <!-- Password -->
-            <div class="mt-4">
-                <x-input-label for="password" :value="__('Password')" />
-
-                <x-text-input id="password" class="block mt-1 w-full"
-                                type="password"
-                                name="password"
-                                required autocomplete="current-password" />
-
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
+            <div class="auth-field">
+                <label for="password">Password</label>
+                <div class="auth-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+                    <input id="password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+                </div>
+                <x-input-error :messages="$errors->get('password')" />
             </div>
 
-            <!-- Remember Me & Forgot Password -->
-            <div class="flex justify-between items-center mt-4">
-                <label for="remember_me" class="inline-flex items-center">
-                    <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                    <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+            <div class="auth-form-options">
+                <label class="auth-remember" for="remember_me">
+                    <input id="remember_me" type="checkbox" name="remember">
+                    <span>Remember me</span>
                 </label>
-
                 @if (Route::has('password.request'))
-                    <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                        {{ __('Forgot your password?') }}
-                    </a>
+                    <a href="{{ route('password.request') }}">Forgot your password?</a>
                 @endif
             </div>
 
-            <div class="flex items-center justify-end mt-6">
-                <x-primary-button class="w-full justify-center">
-                    {{ __('Log in') }}
-                </x-primary-button>
-            </div>
-             <div class="flex items-center justify-center mt-4">
-                <p class="text-sm text-gray-600">
-                    Don't have an account?
-                    <a href="{{ route('register') }}" class="underline text-indigo-600 hover:text-indigo-900">Register</a>
-                </p>
-            </div>
+            <button class="auth-submit" type="submit">Log In <span aria-hidden="true">→</span></button>
+            <p class="auth-register-prompt">Don't have an account? <a href="{{ route('register') }}">Register</a></p>
         </form>
-    </div>
+    </section>
 </x-guest-layout>

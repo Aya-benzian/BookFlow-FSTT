@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Categorie;
 use App\Models\Livre;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
@@ -49,7 +50,9 @@ class LivreController extends Controller
      */
     public function create()
     {
-        return view('livres.create');
+        $categories = Categorie::orderBy('nom')->get();
+
+        return view('livres.create', compact('categories'));
     }
 
     /**
@@ -60,11 +63,13 @@ class LivreController extends Controller
         $data = $request->validate([
             'titre' => 'required|string|max:255',
             'auteur' => 'required|string|max:255',
-            'genre' => 'required|string|max:255',
+            'categorie_id' => 'required|exists:categories,id',
             'description' => 'required|string',
             'statut' => 'required|in:disponible,emprunté,reservé',
             'nombre_exemplaires' => 'required|integer|min:1|max:50',
         ]);
+
+        $data['genre'] = Categorie::findOrFail($data['categorie_id'])->nom;
 
         $livre = Livre::create($data);
         $livre->ajouterExemplaires((int) $data['nombre_exemplaires']);
@@ -87,7 +92,9 @@ class LivreController extends Controller
      */
     public function edit(Livre $livre)
     {
-        return view('livres.edit', compact('livre'));
+        $categories = Categorie::orderBy('nom')->get();
+
+        return view('livres.edit', compact('livre', 'categories'));
     }
 
     /**
@@ -98,11 +105,13 @@ class LivreController extends Controller
         $data = $request->validate([
             'titre' => 'required|string|max:255',
             'auteur' => 'required|string|max:255',
-            'genre' => 'required|string|max:255',
+            'categorie_id' => 'required|exists:categories,id',
             'description' => 'required|string',
             'statut' => 'required|in:disponible,emprunté,reservé',
             'nouveaux_exemplaires' => 'nullable|integer|min:0|max:50',
         ]);
+
+        $data['genre'] = Categorie::findOrFail($data['categorie_id'])->nom;
 
         $livre->update($data);
         $livre->ajouterExemplaires((int) ($data['nouveaux_exemplaires'] ?? 0));

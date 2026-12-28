@@ -26,11 +26,16 @@
                             <x-input-error :messages="$errors->get('auteur')" class="mt-2" />
                         </div>
 
-                        <!-- Genre -->
+                        <!-- Catégorie -->
                         <div class="mt-4">
-                            <x-input-label for="genre" :value="__('Genre')" />
-                            <x-text-input id="genre" class="block mt-1 w-full" type="text" name="genre" :value="old('genre')" required />
-                            <x-input-error :messages="$errors->get('genre')" class="mt-2" />
+                            <x-input-label for="categorie_id" value="Catégorie" />
+                            <select id="categorie_id" name="categorie_id" required class="block mt-1 w-full border-gray-300 rounded-md shadow-sm">
+                                <option value="">Choisir une catégorie</option>
+                                @foreach ($categories as $categorie)
+                                    <option value="{{ $categorie->id }}" @selected(old('categorie_id') == $categorie->id)>{{ $categorie->nom }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('categorie_id')" class="mt-2" />
                         </div>
 
                         <!-- Description -->

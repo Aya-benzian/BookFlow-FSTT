@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categorie;
 use App\Models\Livre;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +16,7 @@ class GestionLivresTest extends TestCase
     {
         $this->withoutVite();
         $admin = User::factory()->create(['role' => 'admin']);
-        $data = ['titre' => 'Titre A', 'auteur' => 'Auteur', 'genre' => 'Roman', 'description' => 'Texte', 'statut' => 'disponible'];
+        $data = ['titre' => 'Titre A', 'auteur' => 'Auteur', 'categorie_id' => Categorie::create(['nom' => 'Roman'])->id, 'description' => 'Texte', 'statut' => 'disponible'];
 
         $this->actingAs($admin)->get('/admin/livres/create')->assertOk();
         $this->post('/admin/livres', $data + ['nombre_exemplaires' => 2])->assertRedirect('/admin/livres');

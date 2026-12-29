@@ -41,12 +41,16 @@ class RuntimeBIB7VerificationTest extends TestCase
         $loan = Emprunt::create(['user_id' => $user->id, 'livre_id' => $book->id, 'date_emprunt' => now(), 'date_retour_prevue' => now()->addDays(14)]);
         $reservation = Reservation::create(['user_id' => $user->id, 'livre_id' => $book->id, 'date_reservation' => now()]);
 
-        $this->actingAs($admin)->patch(route('admin.users.deactivate', $user))->assertRedirect(route('admin.users.index'));
+        $this->actingAs($admin)->patch(route('admin.users.deactivate', $user))
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('success');
         $this->assertFalse($user->fresh()->active);
         $this->assertDatabaseHas('emprunts', ['id' => $loan->id, 'user_id' => $user->id]);
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id, 'user_id' => $user->id]);
 
-        $this->patch(route('admin.users.deactivate', $user->fresh()))->assertRedirect(route('admin.users.index'));
+        $this->patch(route('admin.users.deactivate', $user->fresh()))
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('success');
         $legacyUser = User::factory()->create();
         $this->delete(route('admin.users.destroy', $legacyUser))->assertRedirect(route('admin.users.index'));
         $this->assertFalse($legacyUser->fresh()->active);

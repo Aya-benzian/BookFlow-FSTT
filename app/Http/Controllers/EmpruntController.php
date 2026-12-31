@@ -13,10 +13,34 @@ class EmpruntController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $emprunts = Emprunt::where('user_id', Auth::id())->paginate(10);
-        return view('emprunts.index', compact('emprunts'));
+        // BIB-15: personal history is read-only. BIB-11/BIB-12 own circulation.
+        $validated = $request->validate([
+            'status' => ['nullable', 'in:all,current,returned'],
+        ]);
+        $status = $validated['status'] ?? 'all';
+
+        $query = Emprunt::query()
+            ->where('user_id', $request->user()->getAuthIdentifier())
+            ->with('livre')
+            ->withCasts([
+                'date_emprunt' => 'datetime',
+                'date_retour_prevue' => 'date',
+                'returned_at' => 'datetime',
+            ]);
+
+        if ($status === 'current') {
+            $query->whereNull('returned_at');
+        } elseif ($status === 'returned') {
+            $query->whereNotNull('returned_at');
+        }
+
+        // Do not exclude archived books: the history must retain their loans.
+        $emprunts = $query->orderByDesc('date_emprunt')->orderByDesc('id')
+            ->paginate(10)->withQueryString();
+
+        return view('emprunts.index', compact('emprunts', 'status'));
     }
 
     /**

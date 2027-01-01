@@ -58,7 +58,7 @@
                         </a>
 
                         <!-- Overdue Books Card -->
-                        <a href="{{ route('admin.emprunts.index') }}" class="group block p-6 bg-white hover:bg-gray-50 rounded-lg shadow-md transition-all duration-300 ease-in-out">
+                        <a href="{{ route('admin.emprunts.retards') }}" class="group block p-6 bg-white hover:bg-gray-50 rounded-lg shadow-md transition-all duration-300 ease-in-out">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0">
                                     <svg class="h-8 w-8 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">

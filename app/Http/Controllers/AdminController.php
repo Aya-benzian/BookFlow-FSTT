@@ -24,7 +24,9 @@ class AdminController extends Controller
         $livresCount = Livre::count();
         $empruntsCount = Emprunt::count(); // Represents currently borrowed books, as records are deleted on return
         $reservationsCount = Reservation::count();
-        $overdueEmpruntsCount = Emprunt::where('date_retour_prevue', '<', Carbon::today())->count();
+        $overdueEmpruntsCount = Emprunt::actifs()
+            ->where('date_retour_prevue', '<', Carbon::today())
+            ->count();
 
         return view('admin.dashboard', compact('usersCount', 'livresCount', 'empruntsCount', 'reservationsCount', 'overdueEmpruntsCount'));
     }
@@ -196,6 +198,20 @@ class AdminController extends Controller
     {
         $emprunts = Emprunt::all();
         return view('admin.emprunts.index', compact('emprunts'));
+    }
+
+    /**
+     * Display active loans whose due date has passed.
+     */
+    public function retards()
+    {
+        $emprunts = Emprunt::actifs()
+            ->with(['user', 'livre'])
+            ->where('date_retour_prevue', '<', Carbon::today())
+            ->orderBy('date_retour_prevue')
+            ->get();
+
+        return view('admin.emprunts.retards', compact('emprunts'));
     }
 
     /**

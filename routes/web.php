@@ -57,6 +57,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/livres/{livre}', [LivreController::class, 'show'])->name('admin.livres.show'); // Admin can view specific livre
     Route::patch('/livres/{livre}/archive', [LivreController::class, 'archive'])->name('admin.livres.archive');
     Route::get('/emprunts', [AdminController::class, 'emprunts'])->name('admin.emprunts.index');
+    Route::get('/retards', [AdminController::class, 'retards'])->name('admin.emprunts.retards');
     Route::get('/emprunts/create', [EmpruntController::class, 'create'])->name('admin.emprunts.create');
     Route::post('/emprunts', [EmpruntController::class, 'store'])->name('admin.emprunts.store');
     Route::get('/reservations', [AdminController::class, 'reservations'])->name('admin.reservations.index');

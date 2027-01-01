@@ -1,0 +1,24 @@
+@startuml
+title BIB-15 — Historique personnel des emprunts
+actor Utilisateur as U
+boundary "Navigation / Vue Blade" as V
+control "Route /emprunts" as R
+control "EmpruntController" as C
+entity "Emprunt / Livre" as M
+database "Base de données" as DB
+U -> V : Ouvrir Loans & History
+V -> R : GET /emprunts?status=...
+R -> R : Vérifier auth et verified
+alt Non connecté
+    R --> U : Redirection vers la connexion
+else Authentifié
+    R -> C : index(Request)
+    C -> C : Valider le filtre
+    C -> M : Emprunts de l'utilisateur
+    M -> DB : SELECT user_id, filtre, pagination
+    DB --> M : Emprunts et livres associés
+    M --> C : Résultats
+    C --> V : Historique et états
+    V --> U : Afficher dates ou message vide
+end
+@enduml

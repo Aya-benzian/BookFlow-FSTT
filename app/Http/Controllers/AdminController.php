@@ -208,44 +208,6 @@ class AdminController extends Controller
     }
 
     /**
-     * Show the form for creating a new loan.
-     */
-    public function createEmprunt()
-    {
-        $users = User::all();
-        $livres = Livre::actifs()->where('statut', 'disponible')->get(); // Only show available books
-        return view('admin.emprunts.create', compact('users', 'livres'));
-    }
-
-    /**
-     * Store a newly created loan in storage.
-     */
-    public function storeEmprunt(Request $request)
-    {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'livre_id' => 'required|exists:livres,id',
-        ]);
-
-        $livre = Livre::actifs()->findOrFail($request->livre_id);
-
-        if ($livre->statut !== 'disponible') {
-            return Redirect::back()->with('error', 'The selected book is not available for borrowing.');
-        }
-
-        Emprunt::create([
-            'user_id' => $request->user_id,
-            'livre_id' => $livre->id,
-            'date_emprunt' => now(),
-            'date_retour_prevue' => now()->addDays(14),
-        ]);
-
-        $livre->update(['statut' => 'emprunté']);
-
-        return Redirect::route('admin.emprunts.index')->with('success', 'Loan created successfully.');
-    }
-
-    /**
      * Show the form for creating a new reservation.
      */
     public function createReservation()

@@ -33,6 +33,12 @@ class GestionLivresTest extends TestCase
         $this->assertTrue($livre->fresh()->estArchive());
         $this->get('/admin/livres')->assertDontSee('Titre B');
         $this->get('/livres')->assertDontSee('Titre B');
-        $this->post('/emprunts', ['livre_id' => $livre->id])->assertNotFound();
+        $this->post('/emprunts', ['livre_id' => $livre->id])
+            ->assertSessionHasErrors('user_id');
+        $this->assertDatabaseCount('emprunts', 0);
+
+        $this->post('/emprunts', ['user_id' => $admin->id, 'livre_id' => $livre->id])
+            ->assertSessionHasErrors('livre_id');
+        $this->assertDatabaseCount('emprunts', 0);
     }
 }

@@ -78,7 +78,7 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-text-on-creamy bg-primary-creamy hover:text-secondary-blue focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+                            <div>{{ Auth::user()->prenom }} {{ Auth::user()->nom }}</div>
 
                             <div class="ml-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -158,7 +158,7 @@
         <!-- Responsive Settings Options -->
                         <div class="pt-4 pb-1 border-t border-neutral-grey">
                             <div class="px-4">
-                                <div class="font-medium text-base text-text-on-creamy">{{ Auth::user()->name }}</div>
+                                <div class="font-medium text-base text-text-on-creamy">{{ Auth::user()->prenom }} {{ Auth::user()->nom }}</div>
                                 <div class="font-medium text-sm text-secondary-blue">{{ Auth::user()->email }}</div>
                             </div>
             <div class="mt-3 space-y-1">

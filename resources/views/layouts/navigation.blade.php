@@ -40,6 +40,18 @@
                             </x-slot>
                             {{ __('Users') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.emprunts.retards')" :active="request()->routeIs('admin.emprunts.retards')">
+                            <x-slot name="icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" /></svg>
+                            </x-slot>
+                            {{ __('Retards') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.emprunts.index')" :active="request()->routeIs('admin.emprunts.index')">
+                            <x-slot name="icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </x-slot>
+                            {{ __('Restitutions') }}
+                        </x-nav-link>
                     @endif
                     <x-nav-link :href="route('emprunts.index')" :active="request()->routeIs('emprunts.*')">
                         <x-slot name="icon">
@@ -78,7 +90,7 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-text-on-creamy bg-primary-creamy hover:text-secondary-blue focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+                            <div>{{ Auth::user()->prenom }} {{ Auth::user()->nom }}</div>
 
                             <div class="ml-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -136,6 +148,12 @@
                 <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                     {{ __('Users') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.emprunts.retards')" :active="request()->routeIs('admin.emprunts.retards')">
+                    {{ __('Retards') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.emprunts.index')" :active="request()->routeIs('admin.emprunts.index')">
+                    {{ __('Restitutions') }}
+                </x-responsive-nav-link>
             @endif
             <x-responsive-nav-link :href="route('emprunts.index')" :active="request()->routeIs('emprunts.*')">
                 {{ __('Loans') }}
@@ -158,7 +176,7 @@
         <!-- Responsive Settings Options -->
                         <div class="pt-4 pb-1 border-t border-neutral-grey">
                             <div class="px-4">
-                                <div class="font-medium text-base text-text-on-creamy">{{ Auth::user()->name }}</div>
+                                <div class="font-medium text-base text-text-on-creamy">{{ Auth::user()->prenom }} {{ Auth::user()->nom }}</div>
                                 <div class="font-medium text-sm text-secondary-blue">{{ Auth::user()->email }}</div>
                             </div>
             <div class="mt-3 space-y-1">

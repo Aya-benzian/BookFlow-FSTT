@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Emprunt;
 use App\Models\Livre;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class EmpruntController extends Controller
 {
+
     /**
      * Display a listing of the resource.
      */
@@ -41,100 +45,114 @@ class EmpruntController extends Controller
             ->paginate(10)->withQueryString();
 
         return view('emprunts.index', compact('emprunts', 'status'));
+
     }
 
-    /**
-     * Store a newly created resource in storage (borrowing a book).
-     */
+    public function create()
+    {
+        $users = User::query()->where('active', true)->orderBy('nom')->orderBy('prenom')->get();
+        $livres = Livre::actifs()->where('statut', 'disponible')->orderBy('titre')->get();
+
+        return view('admin.emprunts.create', compact('users', 'livres'));
+    }
+
     public function store(Request $request)
     {
-        $request->validate([
-            'livre_id' => 'required|exists:livres,id',
+        $validated = $request->validate([
+            'user_id' => ['required', Rule::exists('users', 'id')->where('active', true)],
+            'livre_id' => ['required', 'exists:livres,id'],
         ]);
 
-        $livre = Livre::actifs()->findOrFail($request->livre_id);
-        $user = Auth::user();
+        DB::transaction(function () use ($validated) {
+            $user = User::query()
+                ->where('active', true)
+                ->lockForUpdate()
+                ->find($validated['user_id']);
 
-        // Check if the book is available or reserved by the current user
-        if ($livre->statut === 'emprunté') {
-            return Redirect::back()->with('error', 'This book is currently borrowed by someone else.');
-        }
-
-        if ($livre->statut === 'reservé') {
-            // Check if the book is reserved by the current user
-            $reservation = $livre->reservations()->where('user_id', $user->id)->first();
-            if (!$reservation) {
-                return Redirect::back()->with('error', 'This book is reserved by another user.');
+            if (! $user) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'The selected borrower account is not active.',
+                ]);
             }
-            // If reserved by current user, proceed and remove reservation
-            $reservation->delete();
-        }
 
-        // Create the loan record
-        Emprunt::create([
-            'user_id' => $user->id,
-            'livre_id' => $livre->id,
-            'date_emprunt' => now(),
-            'date_retour_prevue' => now()->addDays(14), // Set due date to 14 days from now
-        ]);
+            $livre = Livre::actifs()->lockForUpdate()->find($validated['livre_id']);
+            if (! $livre || $livre->statut !== 'disponible') {
+                throw ValidationException::withMessages([
+                    'livre_id' => 'The selected book is not available for borrowing.',
+                ]);
+            }
 
-        // Update book status
-        $livre->update(['statut' => 'emprunté']);
+            if ($user->emprunts()->actifs()->count() >= 3) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'This borrower already has the maximum of 3 active loans.',
+                ]);
+            }
 
-        return Redirect::back()->with('success', 'Book borrowed successfully!');
+            $dateEmprunt = now();
+
+            Emprunt::create([
+                'user_id' => $user->id,
+                'livre_id' => $livre->id,
+                'date_emprunt' => $dateEmprunt,
+                'date_retour_prevue' => $dateEmprunt->copy()->addDays(14)->toDateString(),
+            ]);
+
+            $livre->update(['statut' => 'emprunté']);
+        });
+
+        return Redirect::route('admin.emprunts.index')->with('success', 'Loan created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Emprunt $emprunt)
     {
         return view('emprunts.show', compact('emprunt'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Emprunt $emprunt)
     {
-        // Not typically used for loans, but included for resource controller
         return view('emprunts.edit', compact('emprunt'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Emprunt $emprunt)
     {
-        // Not typically used for loans, but included for resource controller
         return Redirect::back()->with('error', 'Loan records should not be updated directly.');
     }
 
-    /**
-     * Remove the specified resource from storage (should not be used for returning a book).
-     */
     public function destroy(Emprunt $emprunt)
     {
-        // This method is for deleting the loan record itself, not for returning a book.
-        // Returning a book has its own specific logic.
-        return Redirect::back()->with('error', 'Direct deletion of loan records is not allowed. Use the return book functionality.');
+        return Redirect::back()->with('error', 'Direct deletion of loan records is not allowed.');
     }
 
-    /**
-     * Handle the returning of a borrowed book.
-     */
     public function returnBook(Emprunt $emprunt)
     {
-        // Check if the emprunt exists and is associated with a borrowed book
-        if ($emprunt->livre->statut !== 'emprunté') {
-            return Redirect::back()->with('error', 'This book is not currently borrowed.');
+        $returned = DB::transaction(function () use ($emprunt): bool {
+            $lockedEmprunt = Emprunt::query()
+                ->lockForUpdate()
+                ->find($emprunt->id);
+
+            if (! $lockedEmprunt || $lockedEmprunt->date_retour_effective !== null) {
+                return false;
+            }
+
+            $livre = Livre::query()
+                ->lockForUpdate()
+                ->find($lockedEmprunt->livre_id);
+
+            if (! $livre || $livre->statut !== 'emprunté') {
+                return false;
+            }
+
+            $lockedEmprunt->forceFill([
+                'date_retour_effective' => now()->toDateString(),
+            ])->save();
+            $livre->update(['statut' => 'disponible']);
+
+            return true;
+        });
+
+        if (! $returned) {
+            return Redirect::back()->with('error', 'This loan is already returned or its book is not currently borrowed.');
         }
-
-        // Update book status to 'disponible'
-        $emprunt->livre->update(['statut' => 'disponible']);
-
-        // Delete the emprunt record
-        $emprunt->delete();
 
         return Redirect::back()->with('success', 'Book returned successfully!');
     }

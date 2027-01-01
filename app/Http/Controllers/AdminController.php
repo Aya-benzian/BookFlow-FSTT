@@ -24,7 +24,9 @@ class AdminController extends Controller
         $livresCount = Livre::count();
         $empruntsCount = Emprunt::count(); // Represents currently borrowed books, as records are deleted on return
         $reservationsCount = Reservation::count();
-        $overdueEmpruntsCount = Emprunt::where('date_retour_prevue', '<', Carbon::today())->count();
+        $overdueEmpruntsCount = Emprunt::actifs()
+            ->where('date_retour_prevue', '<', Carbon::today())
+            ->count();
 
         return view('admin.dashboard', compact('usersCount', 'livresCount', 'empruntsCount', 'reservationsCount', 'overdueEmpruntsCount'));
     }
@@ -194,8 +196,25 @@ class AdminController extends Controller
      */
     public function emprunts()
     {
-        $emprunts = Emprunt::all();
+        $emprunts = Emprunt::with(['user', 'livre'])
+            ->latest('date_emprunt')
+            ->latest('id')
+            ->get();
         return view('admin.emprunts.index', compact('emprunts'));
+    }
+
+    /**
+     * Display active loans whose due date has passed.
+     */
+    public function retards()
+    {
+        $emprunts = Emprunt::actifs()
+            ->with(['user', 'livre'])
+            ->where('date_retour_prevue', '<', Carbon::today())
+            ->orderBy('date_retour_prevue')
+            ->get();
+
+        return view('admin.emprunts.retards', compact('emprunts'));
     }
 
     /**
@@ -205,44 +224,6 @@ class AdminController extends Controller
     {
         $reservations = Reservation::all();
         return view('admin.reservations.index', compact('reservations'));
-    }
-
-    /**
-     * Show the form for creating a new loan.
-     */
-    public function createEmprunt()
-    {
-        $users = User::all();
-        $livres = Livre::actifs()->where('statut', 'disponible')->get(); // Only show available books
-        return view('admin.emprunts.create', compact('users', 'livres'));
-    }
-
-    /**
-     * Store a newly created loan in storage.
-     */
-    public function storeEmprunt(Request $request)
-    {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'livre_id' => 'required|exists:livres,id',
-        ]);
-
-        $livre = Livre::actifs()->findOrFail($request->livre_id);
-
-        if ($livre->statut !== 'disponible') {
-            return Redirect::back()->with('error', 'The selected book is not available for borrowing.');
-        }
-
-        Emprunt::create([
-            'user_id' => $request->user_id,
-            'livre_id' => $livre->id,
-            'date_emprunt' => now(),
-            'date_retour_prevue' => now()->addDays(14),
-        ]);
-
-        $livre->update(['statut' => 'emprunté']);
-
-        return Redirect::route('admin.emprunts.index')->with('success', 'Loan created successfully.');
     }
 
     /**

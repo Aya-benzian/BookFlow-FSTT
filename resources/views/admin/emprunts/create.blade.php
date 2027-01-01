@@ -16,6 +16,7 @@
                         <div>
                             <x-input-label for="user_id" :value="__('User')" />
                             <select id="user_id" name="user_id" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                                <option value="">Select an active borrower</option>
                                 @foreach ($users as $user)
                                     <option value="{{ $user->id }}" {{ old('user_id') == $user->id ? 'selected' : '' }}>
                                         {{ $user->nom }} {{ $user->prenom }} ({{ $user->email }})
@@ -29,6 +30,7 @@
                         <div class="mt-4">
                             <x-input-label for="livre_id" :value="__('Book')" />
                             <select id="livre_id" name="livre_id" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                                <option value="">Select an available book</option>
                                 @foreach ($livres as $livre)
                                     <option value="{{ $livre->id }}" {{ old('livre_id') == $livre->id ? 'selected' : '' }}>
                                         {{ $livre->titre }} by {{ $livre->auteur }}
@@ -37,6 +39,13 @@
                             </select>
                             <x-input-error :messages="$errors->get('livre_id')" class="mt-2" />
                         </div>
+
+                        @if ($users->isEmpty() || $livres->isEmpty())
+                            <p class="mt-4 text-sm text-amber-700" role="status">
+                                @if ($users->isEmpty()) No active borrower accounts are available. @endif
+                                @if ($livres->isEmpty()) No available books are available. @endif
+                            </p>
+                        @endif
 
                         <div class="flex items-center justify-end mt-4">
                             <x-primary-button class="ms-4">

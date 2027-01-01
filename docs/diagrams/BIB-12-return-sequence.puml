@@ -1,0 +1,55 @@
+@startuml
+title BIB-12 — Enregistrer une restitution
+
+actor Bibliothecaire
+boundary "Interface de gestion des emprunts" as Interface
+participant "Routes Laravel" as Routes
+control "EmpruntController" as Controller
+participant "AdminMiddleware" as Autorisation
+entity "Emprunt" as Emprunt
+entity "Livre" as Livre
+database "Base de donnees" as DB
+
+Bibliothecaire -> Interface: Ouvre la gestion des emprunts
+Interface -> Controller: GET /admin/emprunts
+Controller -> DB: Charge emprunts, utilisateurs et livres
+DB --> Controller: Emprunts avec dates et etat
+Controller --> Interface: Liste et formulaires des emprunts actifs
+
+Bibliothecaire -> Interface: Confirme la restitution
+Interface -> Routes: POST /emprunts/{emprunt}/return + CSRF
+Routes -> Routes: Lie l'identifiant a un emprunt existant
+alt Emprunt inexistant
+    Routes --> Interface: 404 — emprunt introuvable
+else Emprunt trouve
+    Routes -> Autorisation: Verifie authentification et role admin
+alt Utilisateur non administrateur
+    Autorisation --> Interface: 403 — acces refuse
+else Administrateur autorise
+    Autorisation -> Controller: returnBook(emprunt)
+    Controller -> DB: Ouvre une transaction
+    Controller -> Emprunt: Verrouille et recharge l'emprunt
+    Emprunt -> DB: SELECT ... FOR UPDATE
+    alt Emprunt deja restitue
+        DB --> Controller: date_retour_effective renseignee
+        Controller -> DB: Annule la transaction sans modification
+        Controller --> Interface: Erreur — restitution deja enregistree
+    else Emprunt actif
+        Controller -> Livre: Verrouille le livre associe
+        Livre -> DB: SELECT ... FOR UPDATE
+        alt Livre absent ou statut incoherent
+            DB --> Controller: Livre absent ou non emprunte
+            Controller -> DB: Annule la transaction
+            Controller --> Interface: Erreur — etat invalide, aucune modification
+        else Livre encore emprunte
+            Controller -> Emprunt: Enregistre date_retour_effective
+            Controller -> Livre: Passe statut a disponible
+            Controller -> DB: Valide la transaction
+            DB --> Controller: Deux modifications validees
+            Controller --> Interface: Succes et liste actualisee
+        end
+    end
+end
+end
+
+@enduml

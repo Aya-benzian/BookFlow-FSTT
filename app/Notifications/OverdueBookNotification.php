@@ -38,7 +38,7 @@ class OverdueBookNotification extends Notification
     {
         return (new MailMessage)
                     ->subject('Overdue Book Reminder: ' . $this->emprunt->livre->titre)
-                    ->greeting('Hello ' . $notifiable->name . ',')
+                    ->greeting('Hello ' . $notifiable->prenom . ' ' . $notifiable->nom . ',')
                     ->line('This is a reminder that the following book is overdue:')
                     ->line('**Book Title:** ' . $this->emprunt->livre->titre)
                     ->line('**Author:** ' . $this->emprunt->livre->auteur)

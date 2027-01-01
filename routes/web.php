@@ -8,6 +8,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController; // Import the new DashboardController
 use App\Http\Controllers\CategorieController;
+use App\Http\Controllers\DocumentController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -25,10 +26,15 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('livres', [LivreController::class, 'index'])->name('livres.index'); // Allow all authenticated users to view books
     Route::get('livres/{livre}', [LivreController::class, 'show'])->name('livres.show'); // Allow authenticated users to view book details
-    Route::resource('emprunts', EmpruntController::class);
-    Route::post('emprunts/{emprunt}/return', [EmpruntController::class, 'returnBook'])->name('emprunts.return');
+    Route::resource('emprunts', EmpruntController::class)->except(['create', 'store']);
+    Route::post('emprunts', [EmpruntController::class, 'store'])->middleware('admin')->name('emprunts.store');
+    Route::post('emprunts/{emprunt}/return', [EmpruntController::class, 'returnBook'])
+        ->middleware('admin')
+        ->name('emprunts.return');
     Route::resource('reservations', ReservationController::class);
     Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancelReservation'])->name('reservations.cancel');
+    Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+    Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
 });
 
 // Admin routes (will require custom 'admin' middleware later)
@@ -56,8 +62,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/livres/{livre}', [LivreController::class, 'show'])->name('admin.livres.show'); // Admin can view specific livre
     Route::patch('/livres/{livre}/archive', [LivreController::class, 'archive'])->name('admin.livres.archive');
     Route::get('/emprunts', [AdminController::class, 'emprunts'])->name('admin.emprunts.index');
-    Route::get('/emprunts/create', [AdminController::class, 'createEmprunt'])->name('admin.emprunts.create');
-    Route::post('/emprunts', [AdminController::class, 'storeEmprunt'])->name('admin.emprunts.store');
+    Route::get('/retards', [AdminController::class, 'retards'])->name('admin.emprunts.retards');
+    Route::get('/emprunts/create', [EmpruntController::class, 'create'])->name('admin.emprunts.create');
+    Route::post('/emprunts', [EmpruntController::class, 'store'])->name('admin.emprunts.store');
     Route::get('/reservations', [AdminController::class, 'reservations'])->name('admin.reservations.index');
     Route::get('/reservations/create', [AdminController::class, 'createReservation'])->name('admin.reservations.create');
     Route::post('/reservations', [AdminController::class, 'storeReservation'])->name('admin.reservations.store');

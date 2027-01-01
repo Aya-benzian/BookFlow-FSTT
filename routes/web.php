@@ -28,7 +28,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('livres/{livre}', [LivreController::class, 'show'])->name('livres.show'); // Allow authenticated users to view book details
     Route::resource('emprunts', EmpruntController::class)->except(['create', 'store']);
     Route::post('emprunts', [EmpruntController::class, 'store'])->middleware('admin')->name('emprunts.store');
-    Route::post('emprunts/{emprunt}/return', [EmpruntController::class, 'returnBook'])->name('emprunts.return');
+    Route::post('emprunts/{emprunt}/return', [EmpruntController::class, 'returnBook'])
+        ->middleware('admin')
+        ->name('emprunts.return');
     Route::resource('reservations', ReservationController::class);
     Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');

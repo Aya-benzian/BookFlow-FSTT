@@ -97,12 +97,34 @@ class EmpruntController extends Controller
 
     public function returnBook(Emprunt $emprunt)
     {
-        if ($emprunt->livre->statut !== 'emprunté') {
-            return Redirect::back()->with('error', 'This book is not currently borrowed.');
-        }
+        $returned = DB::transaction(function () use ($emprunt): bool {
+            $lockedEmprunt = Emprunt::query()
+                ->lockForUpdate()
+                ->find($emprunt->id);
 
-        $emprunt->livre->update(['statut' => 'disponible']);
-        $emprunt->delete();
+            if (! $lockedEmprunt || $lockedEmprunt->date_retour_effective !== null) {
+                return false;
+            }
+
+            $livre = Livre::query()
+                ->lockForUpdate()
+                ->find($lockedEmprunt->livre_id);
+
+            if (! $livre || $livre->statut !== 'emprunté') {
+                return false;
+            }
+
+            $lockedEmprunt->forceFill([
+                'date_retour_effective' => now()->toDateString(),
+            ])->save();
+            $livre->update(['statut' => 'disponible']);
+
+            return true;
+        });
+
+        if (! $returned) {
+            return Redirect::back()->with('error', 'This loan is already returned or its book is not currently borrowed.');
+        }
 
         return Redirect::back()->with('success', 'Book returned successfully!');
     }

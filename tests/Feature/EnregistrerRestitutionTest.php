@@ -37,11 +37,9 @@ class EnregistrerRestitutionTest extends TestCase
 
         $this->actingAs($admin)->post(route('emprunts.return', $emprunt));
 
-        $this->assertDatabaseHas('emprunts', [
-            'id' => $emprunt->id,
-            'date_retour_prevue' => $dueDate,
-            'date_retour_effective' => now()->toDateString(),
-        ]);
+        $returnedLoan = $emprunt->fresh();
+        $this->assertSame($dueDate, $returnedLoan->date_retour_prevue->toDateString());
+        $this->assertSame(now()->toDateString(), $returnedLoan->date_retour_effective->toDateString());
         $this->assertSame(1, Emprunt::query()->whereKey($emprunt->id)->count());
     }
 
@@ -115,7 +113,8 @@ class EnregistrerRestitutionTest extends TestCase
             ->get(route('admin.emprunts.index'))
             ->assertOk()
             ->assertSee($active->livre->titre)
-            ->assertSee($active->user->email)
+            ->assertSee($active->user->nom)
+            ->assertSee($active->user->prenom)
             ->assertSee($active->date_emprunt->format('Y-m-d'))
             ->assertSee($active->date_retour_prevue->format('d/m/Y'))
             ->assertSee('Enregistrer la restitution')

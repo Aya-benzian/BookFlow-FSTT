@@ -61,6 +61,10 @@ L’environnement expose PHP 8.2.32. Les DLL OpenSSL et SQLite présentes ont pu
 
 Le nombre de tests/assertions exécutés pour BIB-12 au Jour 1 est donc **0**. L’implémentation backend est couverte par des tests ciblés ajoutés pour exécution dès qu’un runtime compatible déjà disponible sera trouvé; aucun résultat de test n’est présenté comme réussi.
 
+### Vérification complémentaire ultérieure
+
+La reprise de validation a retrouvé sous `%TEMP%` le runtime PHP 8.5.14 utilisé en Sprint 1. Le test BIB-12 et les régressions BIB-11, BIB-13 et BIB-7 ont ensuite été exécutés avec SQLite en mémoire. Les résultats détaillés et la comparaison au baseline `origin/main` sont consignés dans [BIB-12-day2-verification.md](BIB-12-day2-verification.md). Les avertissements de lecture `.env` absent et le blocage OpenSSL du runtime PHP 8.4.29 y sont explicités.
+
 ## Commit du diagramme
 
 - `171714916ef5f12f8d18d9f79806a72842078490` — `BIB-59 BIB-12 Ajoute le diagramme de séquence de restitution`

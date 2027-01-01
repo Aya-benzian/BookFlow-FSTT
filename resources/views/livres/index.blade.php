@@ -101,13 +101,9 @@
                             </a>
 
                             @if ($livre->statut === 'disponible')
-                                <form method="POST" action="{{ route('emprunts.store') }}">
-                                    @csrf
-                                    <input type="hidden" name="livre_id" value="{{ $livre->id }}">
-                                    <button type="submit" class="inline-flex items-center px-4 py-2 bg-success-sage border border-transparent rounded-md font-semibold text-xs text-primary-deep-navy uppercase tracking-widest hover:bg-success-sage/80 focus:bg-success-sage active:bg-success-sage focus:outline-none focus:ring-2 focus:ring-success-sage focus:ring-offset-2 transition ease-in-out duration-150 shadow-md">
-                                        Borrow
-                                    </button>
-                                </form>
+                                @if (Auth::user()->role === 'admin')
+                                    <a href="{{ route('admin.emprunts.create') }}" class="inline-flex items-center px-4 py-2 bg-success-sage border border-transparent rounded-md font-semibold text-xs text-primary-deep-navy uppercase tracking-widest">Record Loan</a>
+                                @endif
                                 <form method="POST" action="{{ route('reservations.store') }}">
                                     @csrf
                                     <input type="hidden" name="livre_id" value="{{ $livre->id }}">
@@ -121,13 +117,9 @@
                                     $userReservation = $livre->reservations->firstWhere('user_id', Auth::id());
                                 @endphp
                                 @if ($userReservation)
-                                    <form method="POST" action="{{ route('emprunts.store') }}">
-                                        @csrf
-                                        <input type="hidden" name="livre_id" value="{{ $livre->id }}">
-                                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-success-sage border border-transparent rounded-md font-semibold text-xs text-primary-deep-navy uppercase tracking-widest hover:bg-success-sage/80 focus:bg-success-sage active:bg-success-sage focus:outline-none focus:ring-2 focus:ring-success-sage focus:ring-offset-2 transition ease-in-out duration-150">
-                                            Borrow (Reserved by You)
-                                        </button>
-                                    </form>
+                                    @if (Auth::user()->role === 'admin')
+                                        <a href="{{ route('admin.emprunts.create') }}" class="inline-flex items-center px-4 py-2 bg-success-sage border border-transparent rounded-md font-semibold text-xs text-primary-deep-navy uppercase tracking-widest">Record Loan</a>
+                                    @endif
                                     <form method="POST" action="{{ route('reservations.cancel', $userReservation) }}">
                                         @csrf
                                         <button type="submit" class="inline-flex items-center px-4 py-2 bg-primary-rich-burgundy border border-transparent rounded-md font-semibold text-xs text-primary-warm-cream uppercase tracking-widest hover:bg-primary-rich-burgundy/80 focus:bg-primary-rich-burgundy active:bg-primary-rich-burgundy focus:outline-none focus:ring-2 focus:ring-primary-rich-burgundy focus:ring-offset-2 transition ease-in-out duration-150">

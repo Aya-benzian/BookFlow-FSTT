@@ -24,6 +24,7 @@ class EnregistrerRestitutionTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame($returnedOn, $emprunt->fresh()->date_retour_effective->toDateString());
+        $this->assertFalse(Emprunt::actifs()->whereKey($emprunt->id)->exists());
         $this->assertSame('disponible', $emprunt->livre->fresh()->statut);
         $this->assertDatabaseHas('emprunts', ['id' => $emprunt->id]);
     }
@@ -115,8 +116,13 @@ class EnregistrerRestitutionTest extends TestCase
             ->assertOk()
             ->assertSee($active->livre->titre)
             ->assertSee($active->user->email)
+            ->assertSee($active->date_emprunt->format('Y-m-d'))
+            ->assertSee($active->date_retour_prevue->format('d/m/Y'))
             ->assertSee('Enregistrer la restitution')
+            ->assertSee('action="'.route('emprunts.return', $active).'"', false)
+            ->assertSee('name="_token"', false)
             ->assertSee('Restitué le')
+            ->assertDontSee('action="'.route('emprunts.return', $returned).'"', false)
             ->assertSee('Déjà restitué');
     }
 

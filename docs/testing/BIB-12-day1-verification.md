@@ -1,7 +1,7 @@
 # BIB-12 — Vérification du Jour 1
 
-**Date effective d’exécution :** 1 janvier 2027  
-**Jour planifié :** 31 décembre 2026  
+**Date effective d’exécution :** 1 janvier 2027
+**Jour planifié :** 31 décembre 2026
 **Tâches :** BIB-59 (diagramme), BIB-60 (vérification du schéma), BIB-61 (backend)
 
 ## État initial et synchronisation

@@ -39,6 +39,7 @@ Les rapports BIB-7 ont permis de retrouver les runtimes temporaires Sprint 1 sou
 | PHP 8.5.14 : BIB-11 `EnregistrerEmpruntTest`, BIB-13 `EmpruntsEnRetardTest`, BIB-7 `RuntimeBIB7VerificationTest` et `AdminUserManagementInterfaceTest` | 0 | **19 tests, 120 assertions**, aucun échec; 19 avertissements `.env` absent |
 | PHP 8.5.14 : `artisan test --compact` sur BIB-12 | 0 | **74 avertissements, 1 test passé, 315 assertions**, aucun échec; avertissements `.env` absent |
 | PHP 8.5.14 : suite `origin/main` archivée depuis `3274e6c`, avec les mêmes `vendor` et build | 0 | **66 avertissements, 1 test passé, 275 assertions**, aucun échec; avertissements `.env` absent |
+| PHP 8.5.14 : test BIB-12 sur l’archive du dernier `origin/main` `93d4b22` | 1 | **2 échecs, 6 avertissements, 27 assertions** : date SQLite et slot `icon` manquant |
 | Première suite sous PHP 8.4.29 | 1 | 8 réponses ont échoué car `openssl_cipher_iv_length()` était indisponible; App Control bloque l’extension |
 | `npm.cmd run build` | 0 | Vite 7.3.1 : 54 modules compilés; `public/build` est ignoré par Git |
 | `git diff --check origin/main...HEAD` | 0 | Aucun whitespace invalide |
@@ -46,6 +47,8 @@ Les rapports BIB-7 ont permis de retrouver les runtimes temporaires Sprint 1 sou
 Les avertissements PHPUnit proviennent de la lecture du `.env` absent par `phpdotenv`; ils sont aussi présents sur `origin/main`. Le build Vite précédent a signalé que les données Browserslist `caniuse-lite` ont environ 12 mois; elles n’ont pas été mises à jour. App Control et la politique PowerShell n’ont pas été modifiées.
 
 La comparaison au baseline `origin/main` `3274e6c` montre l’ajout de **8 avertissements/tests et 40 assertions** par BIB-12, sans nouvel échec. Les tests ciblés BIB-11, BIB-13 et BIB-7 passent également leurs assertions.
+
+Lors du contrôle avant push, `origin/main` a avancé à `93d4b22` via le merge PR #14, qui contient le commit initial BIB-12 `5ccb926`. Le test ciblé exécuté sur cette version de `main` reproduit les deux défauts corrigés ici : comparaison de date incompatible avec la valeur SQLite et rendu nav cassé par le slot `icon` manquant. Le commit de suivi `92d3b08` reste un commit de branche BIB-12 après ce merge; il n’a pas été poussé dans `main` ni fusionné avec `main`.
 
 ## Non-régression et limites
 
@@ -75,6 +78,7 @@ La comparaison au baseline `origin/main` `3274e6c` montre l’ajout de **8 avert
 - `1aa9c88` — BIB-61, retour transactionnel, autorisation et tests ciblés.
 - `06c74c0` — BIB-62, interface d’administration et navigation.
 - `5ccb926` — BIB-63, intégration et documentation initiale des tests.
+- `92d3b08` — BIB-63, runtime récupéré, corrections des deux défauts et résultats réels.
 
 ## À faire le 2 janvier
 

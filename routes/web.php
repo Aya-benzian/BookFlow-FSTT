@@ -8,6 +8,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController; // Import the new DashboardController
 use App\Http\Controllers\CategorieController;
+use App\Http\Controllers\DocumentController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('emprunts/{emprunt}/return', [EmpruntController::class, 'returnBook'])->name('emprunts.return');
     Route::resource('reservations', ReservationController::class);
     Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancelReservation'])->name('reservations.cancel');
+    Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+    Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
 });
 
 // Admin routes (will require custom 'admin' middleware later)

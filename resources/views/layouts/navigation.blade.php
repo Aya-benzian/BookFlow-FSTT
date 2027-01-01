@@ -46,6 +46,9 @@
                             </x-slot>
                             {{ __('Retards') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.emprunts.index')" :active="request()->routeIs('admin.emprunts.index')">
+                            {{ __('Restitutions') }}
+                        </x-nav-link>
                     @endif
                     <x-nav-link :href="route('emprunts.index')" :active="request()->routeIs('emprunts.*')">
                         <x-slot name="icon">
@@ -144,6 +147,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.emprunts.retards')" :active="request()->routeIs('admin.emprunts.retards')">
                     {{ __('Retards') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.emprunts.index')" :active="request()->routeIs('admin.emprunts.index')">
+                    {{ __('Restitutions') }}
                 </x-responsive-nav-link>
             @endif
             <x-responsive-nav-link :href="route('emprunts.index')" :active="request()->routeIs('emprunts.*')">

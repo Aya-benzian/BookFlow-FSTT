@@ -196,7 +196,10 @@ class AdminController extends Controller
      */
     public function emprunts()
     {
-        $emprunts = Emprunt::all();
+        $emprunts = Emprunt::with(['user', 'livre'])
+            ->latest('date_emprunt')
+            ->latest('id')
+            ->get();
         return view('admin.emprunts.index', compact('emprunts'));
     }
 

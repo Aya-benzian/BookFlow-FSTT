@@ -31,13 +31,13 @@ class EmpruntController extends Controller
             ->withCasts([
                 'date_emprunt' => 'datetime',
                 'date_retour_prevue' => 'date',
-                'returned_at' => 'datetime',
+                'date_retour_effective' => 'date',
             ]);
 
         if ($status === 'current') {
-            $query->whereNull('returned_at');
+            $query->whereNull('date_retour_effective');
         } elseif ($status === 'returned') {
-            $query->whereNotNull('returned_at');
+            $query->whereNotNull('date_retour_effective');
         }
 
         // Do not exclude archived books: the history must retain their loans.

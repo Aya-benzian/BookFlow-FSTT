@@ -22,7 +22,7 @@ class BorrowingHistoryTest extends TestCase
         return $user;
     }
 
-    private function loan(User $user, string $title, ?string $returnedAt = null, bool $archived = false): int
+    private function loan(User $user, string $title, ?string $returnedOn = null, bool $archived = false): int
     {
         $book = [
             'titre' => $title,
@@ -50,7 +50,7 @@ class BorrowingHistoryTest extends TestCase
             'livre_id' => $bookId,
             'date_emprunt' => '2026-12-01 10:00:00',
             'date_retour_prevue' => '2026-12-15',
-            'returned_at' => $returnedAt,
+            'date_retour_effective' => $returnedOn ? substr($returnedOn, 0, 10) : null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -131,6 +131,20 @@ class BorrowingHistoryTest extends TestCase
 
         $this->get(route('emprunts.index'))
             ->assertOk()->assertSeeText('Archived History Book');
+    }
+
+    public function test_legacy_return_dates_are_copied_to_the_canonical_field(): void
+    {
+        $user = $this->signIn();
+        $loanId = $this->loan($user, 'Legacy Returned Book');
+        DB::table('emprunts')->where('id', $loanId)->update([
+            'returned_at' => '2026-12-10 12:00:00',
+        ]);
+
+        $migration = require database_path('migrations/2027_01_02_000000_copy_returned_at_to_date_retour_effective.php');
+        $migration->up();
+
+        $this->assertSame('2026-12-10', DB::table('emprunts')->where('id', $loanId)->value('date_retour_effective'));
     }
 
     public function test_unknown_filter_is_rejected(): void

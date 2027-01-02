@@ -141,6 +141,13 @@ class EnregistrerRestitutionTest extends TestCase
 
         $this->assertNotNull($emprunt->fresh()->date_retour_effective);
         $this->assertSame('disponible', $book->fresh()->statut);
+
+        $this->actingAs($borrower)
+            ->get(route('emprunts.index'))
+            ->assertOk()
+            ->assertSee('data-loan-status="returned"', false)
+            ->assertSee($emprunt->fresh()->date_retour_effective->format('d/m/Y'))
+            ->assertDontSee('data-loan-status="current"', false);
     }
 
     /** @param array{date_retour_prevue?: string, book_status?: string} $overrides */

@@ -62,12 +62,12 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($emprunts as $emprunt)
-                                @php $returned = $emprunt->returned_at !== null; @endphp
+                                @php $returned = $emprunt->date_retour_effective !== null; @endphp
                                 <tr class="hover:bg-slate-50" data-loan-status="{{ $returned ? 'returned' : 'current' }}">
                                     <td class="px-5 py-4 font-medium text-slate-900">{{ $emprunt->livre?->titre ?? 'Book unavailable' }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ $emprunt->date_emprunt?->format('d/m/Y') ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ $emprunt->date_retour_prevue?->format('d/m/Y') ?? '—' }}</td>
-                                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ $emprunt->returned_at?->format('d/m/Y') ?? '—' }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ $emprunt->date_retour_effective?->format('d/m/Y') ?? '—' }}</td>
                                     <td class="px-5 py-4">
                                         <span class="inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold {{ $returned ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
                                             {{ $returned ? 'Returned' : 'Current' }}
